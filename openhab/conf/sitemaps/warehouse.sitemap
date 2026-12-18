@@ -1,0 +1,29 @@
+sitemap warehouse label="Холодильний склад" {
+    Frame label="Температура камер" {
+        Text item=Cam1_Temp label="Камера 1 [%.1f °C]"
+        Text item=Cam2_Temp label="Камера 2 [%.1f °C]"
+        Text item=Warehouse_Avg_Temp label="Средняя температура склада [%.1f °C]"
+    }
+    Frame label="Статистика за последний час" {
+        Text item=Temp_Min_1h label="Минимум [%.1f °C]"
+        Text item=Temp_Max_1h label="Максимум [%.1f °C]"
+        Text item=Temp_Avg_1h label="Среднее [%.1f °C]"
+    }
+    Frame label="Состояние и управление" {
+        Text item=Anomaly_Alert label="Температурная аномалия"
+        Text item=Anomaly_Reason label="Причина / состояние"
+        Switch item=Receiving_Chiller label="Охладитель приёмной камеры"
+        Text item=Reefer_Online label="Связь с рефрижератором"
+        Text item=Reefer_Temp label="Температура рефрижератора [%.1f °C]"
+        Text item=Reefer_In_Zone label="Рефрижератор в геозоне"
+    }
+    Frame label="График 1 — сырые температуры камер" {
+        Chart item=gRawTemps label="Температуры камер" period=12h service="rrd4j" legend=true
+    }
+    Frame label="График 2 — часовые агрегаты" {
+        Chart item=gHourlyTemps label="Минимум / максимум / среднее" period=12h service="rrd4j" legend=true
+    }
+    Frame label="Карта" {
+        Mapview item=Reefer_Location label="Положение рефрижератора" height=8
+    }
+}

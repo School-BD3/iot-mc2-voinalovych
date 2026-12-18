@@ -1,0 +1,152 @@
+import org.openhab.core.library.types.PointType
+
+val double FILTER_MIN = -35.0
+val double FILTER_MAX = 25.0
+val double ANOMALY_RISE = 2.0
+val PointType WAREHOUSE_POSITION = new PointType("50.4501,30.5234")
+
+rule "Filter camera 1 temperature"
+when
+    Item Cam1_Temp_Raw received update
+then
+    if (Cam1_Temp_Raw.state == NULL || Cam1_Temp_Raw.state == UNDEF) {
+        logWarn("warehouse", "Camera 1: empty or undefined value ignored")
+        return
+    }
+    val String rawText = Cam1_Temp_Raw.state.toString.replace(" °C", "").replace("°C", "").trim
+    var double value = 0.0
+    try {
+        value = Double::parseDouble(rawText)
+    } catch (Exception e) {
+        logWarn("warehouse", "Camera 1: invalid temperature '{}' ignored", rawText)
+        return
+    }
+    if (value < FILTER_MIN || value > FILTER_MAX) {
+        logWarn("warehouse", "Camera 1: out-of-range temperature {} °C ignored", value)
+        return
+    }
+    Cam1_Temp.postUpdate(value + " °C")
+    if (Cam2_Temp.state instanceof Number) {
+        val double cam2 = (Cam2_Temp.state as Number).doubleValue
+        Warehouse_Avg_Temp.postUpdate(((value + cam2) / 2.0) + " °C")
+    }
+end
+
+rule "Filter camera 2 temperature"
+when
+    Item Cam2_Temp_Raw received update
+then
+    if (Cam2_Temp_Raw.state == NULL || Cam2_Temp_Raw.state == UNDEF) {
+        logWarn("warehouse", "Camera 2: empty or undefined value ignored")
+        return
+    }
+    val String rawText = Cam2_Temp_Raw.state.toString.replace(" °C", "").replace("°C", "").trim
+    var double value = 0.0
+    try {
+        value = Double::parseDouble(rawText)
+    } catch (Exception e) {
+        logWarn("warehouse", "Camera 2: invalid temperature '{}' ignored", rawText)
+        return
+    }
+    if (value < FILTER_MIN || value > FILTER_MAX) {
+        logWarn("warehouse", "Camera 2: out-of-range temperature {} °C ignored", value)
+        return
+    }
+    Cam2_Temp.postUpdate(value + " °C")
+    if (Cam1_Temp.state instanceof Number) {
+        val double cam1 = (Cam1_Temp.state as Number).doubleValue
+        Warehouse_Avg_Temp.postUpdate(((cam1 + value) / 2.0) + " °C")
+    }
+end
+
+rule "Update one-hour temperature aggregates"
+when
+    Time cron "0 * * * * ?"
+then
+    if (Warehouse_Avg_Temp.state == NULL || Warehouse_Avg_Temp.state == UNDEF) return
+
+    val since = now.minusHours(1)
+
+    val minValue = Warehouse_Avg_Temp.minimumSince(since)
+    if (minValue !== null) {
+        Temp_Min_1h.postUpdate(minValue.state)
+    }
+
+    val maxValue = Warehouse_Avg_Temp.maximumSince(since)
+    if (maxValue !== null) {
+        Temp_Max_1h.postUpdate(maxValue.state)
+    }
+
+    val avgValue = Warehouse_Avg_Temp.averageSince(since)
+    if (avgValue !== null) {
+        Temp_Avg_1h.postUpdate(avgValue)
+    }
+end
+
+rule "Detect slow temperature rise"
+when
+    Item Warehouse_Avg_Temp changed
+then
+    if (Warehouse_Avg_Temp.state == NULL || Warehouse_Avg_Temp.state == UNDEF) return
+    val baseline = Warehouse_Avg_Temp.averageSince(now.minusHours(1))
+    if (baseline === null) return
+    val double currentValue = (Warehouse_Avg_Temp.state as Number).doubleValue
+    val double baselineValue = (baseline as Number).doubleValue
+    if (currentValue >= baselineValue + ANOMALY_RISE) {
+        if (Anomaly_Alert.state != ON) {
+            Anomaly_Alert.postUpdate(ON)
+            Anomaly_Reason.postUpdate("Temperature rise: current average is at least 2.0 °C above the one-hour baseline")
+            logWarn("warehouse", "Temperature anomaly detected: current={} °C, baseline={} °C", currentValue, baselineValue)
+        }
+    } else {
+        Anomaly_Alert.postUpdate(OFF)
+        Anomaly_Reason.postUpdate("No temperature anomaly detected")
+    }
+end
+
+rule "Process reefer GPS telemetry"
+when
+    Item Reefer_Telemetry received update
+then
+    if (Reefer_Telemetry.state == NULL || Reefer_Telemetry.state == UNDEF) return
+    val String json = Reefer_Telemetry.state.toString
+    var String latText = ""
+    var String lonText = ""
+    var String tempText = ""
+    try {
+        latText = transform("JSONPATH", "$.lat", json)
+        lonText = transform("JSONPATH", "$.lon", json)
+        tempText = transform("JSONPATH", "$.temp", json)
+    } catch (Exception e) {
+        logWarn("warehouse", "Unable to parse reefer JSON telemetry: {}", e.getMessage)
+        return
+    }
+    try {
+        val double latitude = Double::parseDouble(latText)
+        val double longitude = Double::parseDouble(lonText)
+        val double temperature = Double::parseDouble(tempText)
+        if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+            logWarn("warehouse", "Invalid GPS coordinates: {}, {}", latitude, longitude)
+            return
+        }
+        val PointType currentPosition = new PointType(latitude + "," + longitude)
+        Reefer_Location.postUpdate(currentPosition)
+        Reefer_Temp.postUpdate(temperature + " °C")
+        val double distanceMeters = WAREHOUSE_POSITION.distanceFrom(currentPosition).doubleValue
+        if (distanceMeters < 500) {
+            if (Reefer_In_Zone.state != ON) {
+                Reefer_In_Zone.postUpdate(ON)
+                Receiving_Chiller.sendCommand(ON)
+                logInfo("warehouse", "Reefer entered warehouse geofence; receiving chiller switched ON")
+            }
+        } else {
+            if (Reefer_In_Zone.state != OFF) {
+                Reefer_In_Zone.postUpdate(OFF)
+                Receiving_Chiller.sendCommand(OFF)
+                logInfo("warehouse", "Reefer left warehouse geofence; receiving chiller switched OFF")
+            }
+        }
+    } catch (Exception e) {
+        logWarn("warehouse", "Invalid reefer telemetry values: {}", e.getMessage)
+    }
+end

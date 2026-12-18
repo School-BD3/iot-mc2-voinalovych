@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+!.env.example
+mosquitto/config/passwd
+openhab/userdata/
+openhab/userdata/uuid
+openhab/userdata/secret
+
+# Runtime / generated data
+mosquitto/data/
+mosquitto/log/
+openhab/addons/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

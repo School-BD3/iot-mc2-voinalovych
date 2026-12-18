@@ -1,0 +1,27 @@
+// Raw sensor values received directly from MQTT.
+Number:Temperature Cam1_Temp_Raw "Camera 1 Raw Temperature [%.1f °C]" { channel="mqtt:topic:cam1_temp:state" }
+Number:Temperature Cam2_Temp_Raw "Camera 2 Raw Temperature [%.1f °C]" { channel="mqtt:topic:cam2_temp:state" }
+
+Group:Number:Temperature:AVG gRawTemps "Raw camera temperatures"
+Group:Number:Temperature:AVG gHourlyTemps "Hourly temperature aggregates"
+
+// Validated values.
+Number:Temperature Cam1_Temp "Camera 1 Temperature [%.1f °C]" (gRawTemps)
+Number:Temperature Cam2_Temp "Camera 2 Temperature [%.1f °C]" (gRawTemps)
+Number:Temperature Warehouse_Avg_Temp "Warehouse Average Temperature [%.1f °C]"
+
+// Rolling one-hour aggregates.
+Number:Temperature Temp_Min_1h "Minimum Temperature (1h) [%.1f °C]" (gHourlyTemps)
+Number:Temperature Temp_Max_1h "Maximum Temperature (1h) [%.1f °C]" (gHourlyTemps)
+Number:Temperature Temp_Avg_1h "Average Temperature (1h) [%.1f °C]" (gHourlyTemps)
+
+Switch Anomaly_Alert "Temperature Anomaly"
+String Anomaly_Reason "Anomaly Reason"
+
+Switch Receiving_Chiller "Receiving Chiller" { channel="mqtt:topic:receiving_chiller:state" }
+
+String Reefer_Telemetry "Reefer Telemetry JSON" { channel="mqtt:topic:reefer_tracker:telemetry" }
+Location Reefer_Location "Reefer Location"
+Number:Temperature Reefer_Temp "Reefer Temperature [%.1f °C]"
+String Reefer_Online "Reefer Connection Status" { channel="mqtt:topic:reefer_tracker:online" }
+Switch Reefer_In_Zone "Reefer Inside Warehouse Zone"

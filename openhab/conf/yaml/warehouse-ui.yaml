@@ -1,0 +1,159 @@
+version: 1
+pages:
+  warehouse-dashboard:
+    component: oh-layout-page
+    config:
+      label: Холодильний склад
+      sidebar: true
+    slots:
+      default:
+        - component: oh-block
+          config:
+            title: Температура камер
+          slots:
+            default:
+              - component: oh-grid-row
+                slots:
+                  default:
+                    - component: oh-grid-col
+                      config:
+                        width: "50"
+                      slots:
+                        default:
+                          - component: oh-label-card
+                            config:
+                              title: Камера 1
+                              item: Cam1_Temp
+                              icon: oh:temperature
+                    - component: oh-grid-col
+                      config:
+                        width: "50"
+                      slots:
+                        default:
+                          - component: oh-label-card
+                            config:
+                              title: Камера 2
+                              item: Cam2_Temp
+                              icon: oh:temperature
+              - component: oh-grid-row
+                slots:
+                  default:
+                    - component: oh-grid-col
+                      config:
+                        width: "100"
+                      slots:
+                        default:
+                          - component: oh-label-card
+                            config:
+                              title: Средняя температура склада
+                              item: Warehouse_Avg_Temp
+                              icon: oh:thermometer
+        - component: oh-block
+          config:
+            title: Статистика за последний час
+          slots:
+            default:
+              - component: oh-grid-row
+                slots:
+                  default:
+                    - component: oh-grid-col
+                      config:
+                        width: "33"
+                      slots:
+                        default:
+                          - component: oh-label-card
+                            config:
+                              title: Минимум
+                              item: Temp_Min_1h
+                    - component: oh-grid-col
+                      config:
+                        width: "33"
+                      slots:
+                        default:
+                          - component: oh-label-card
+                            config:
+                              title: Максимум
+                              item: Temp_Max_1h
+                    - component: oh-grid-col
+                      config:
+                        width: "33"
+                      slots:
+                        default:
+                          - component: oh-label-card
+                            config:
+                              title: Среднее
+                              item: Temp_Avg_1h
+        - component: oh-block
+          config:
+            title: Состояние системы
+          slots:
+            default:
+              - component: oh-grid-row
+                slots:
+                  default:
+                    - component: oh-grid-col
+                      config:
+                        width: "50"
+                      slots:
+                        default:
+                          - component: oh-label-card
+                            config:
+                              title: Температурная аномалия
+                              item: Anomaly_Alert
+                              icon: f7:exclamationmark_triangle
+                    - component: oh-grid-col
+                      config:
+                        width: "50"
+                      slots:
+                        default:
+                          - component: oh-label-card
+                            config:
+                              title: Рефрижератор
+                              item: Reefer_Online
+                              icon: f7:truck
+              - component: oh-grid-row
+                slots:
+                  default:
+                    - component: oh-grid-col
+                      config:
+                        width: "50"
+                      slots:
+                        default:
+                          - component: oh-label-card
+                            config:
+                              title: Температура рефрижератора
+                              item: Reefer_Temp
+                              icon: oh:temperature
+                    - component: oh-grid-col
+                      config:
+                        width: "50"
+                      slots:
+                        default:
+                          - component: oh-toggle-card
+                            config:
+                              title: Охладитель приёмной камеры
+                              item: Receiving_Chiller
+                              color: blue
+        - component: oh-block
+          config:
+            title: Объяснение аномалии
+          slots:
+            default:
+              - component: oh-label-card
+                config:
+                  item: Anomaly_Reason
+                  title: Причина / состояние
+
+  warehouse-reefer-map:
+    component: oh-map-page
+    config:
+      label: Карта рефрижератора
+      initialCenter: "50.4501,30.5234"
+      initialZoom: 13
+    slots:
+      default:
+        - component: oh-map-marker
+          config:
+            label: Рефрижератор
+            item: Reefer_Location
+            icon: f7:truck

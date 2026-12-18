@@ -1,0 +1,9 @@
+Strategies {
+    everyMinute : "0 * * * * ?"
+}
+
+Items {
+    Cam1_Temp, Cam2_Temp, Warehouse_Avg_Temp,
+    Temp_Min_1h, Temp_Max_1h, Temp_Avg_1h :
+        strategy = everyChange, everyMinute
+}

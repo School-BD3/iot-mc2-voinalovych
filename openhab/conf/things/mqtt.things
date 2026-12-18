@@ -1,0 +1,39 @@
+// MQTT Things for the warehouse.
+// The MQTT Bridge is managed in the openHAB UI:
+// mqtt:broker:1944c631a1
+
+Thing mqtt:topic:cam1_temp "Camera 1 Temperature" (mqtt:broker:1944c631a1) {
+    Channels:
+        Type number : state "Camera 1 Temperature" [
+            stateTopic="warehouse/cam1/temp"
+        ]
+}
+
+Thing mqtt:topic:cam2_temp "Camera 2 Temperature" (mqtt:broker:1944c631a1) {
+    Channels:
+        Type number : state "Camera 2 Temperature" [
+            stateTopic="warehouse/cam2/temp"
+        ]
+}
+
+Thing mqtt:topic:receiving_chiller "Receiving Chiller" (mqtt:broker:1944c631a1) {
+    Channels:
+        Type switch : state "Receiving Chiller State" [
+            stateTopic="warehouse/receiving/chiller/state",
+            commandTopic="warehouse/receiving/chiller/set",
+            on="ON",
+            off="OFF"
+        ]
+}
+
+// The tracker publishes one JSON message containing lat, lon, temp and status.
+// Stage 4 rules will parse this payload and update the Location and Temperature Items.
+Thing mqtt:topic:reefer_tracker "Reefer Tracker" (mqtt:broker:1944c631a1) {
+    Channels:
+        Type string : telemetry "Reefer Telemetry JSON" [
+            stateTopic="warehouse/reefer/telemetry"
+        ]
+        Type string : online "Reefer Online Status" [
+            stateTopic="warehouse/reefer/online"
+        ]
+}
